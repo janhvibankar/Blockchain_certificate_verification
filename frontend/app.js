@@ -25,6 +25,7 @@ let contractAddress = null;
 let contractABI     = null;
 let ownerAddress    = null;
 let expectedChainId = null;
+let expectedRpcUrl  = "http://127.0.0.1:8545";
 
 // ethers.js objects (set after wallet connection)
 let provider = null;
@@ -35,6 +36,9 @@ let contract = null;
 let currentAccount      = null;
 let isContractOwner     = false;
 let isWalletConnected   = false;
+let isCorrectNetwork    = true;
+let ethereumListenersAttached = false;
+let globalErrorTimer    = null;
 
 // The blockchain-stored hash of the last verified certificate (for file comparison)
 let lastVerifiedCertHash = null;
@@ -83,6 +87,9 @@ function loadContractConfig() {
     }
     if (typeof CHAIN_ID !== "undefined") {
       expectedChainId = CHAIN_ID;
+    }
+    if (typeof RPC_URL !== "undefined" && RPC_URL) {
+      expectedRpcUrl = RPC_URL;
     }
   } catch (err) {
     console.warn("Could not load contract-config.js:", err);
@@ -223,21 +230,26 @@ async function connectWallet() {
     }
 
     await handleAccountsChanged(accounts);
-
-    // Listen for account changes
-    window.ethereum.on("accountsChanged", handleAccountsChanged);
-
-    // Listen for network/chain changes
-    window.ethereum.on("chainChanged", handleChainChanged);
+    attachEthereumListeners();
 
   } catch (err) {
-    if (err.code === 4001) {
+    if (err.code === 4001 || err.code === "ACTION_REJECTED") {
       // User rejected the connection request
       showGlobalError("Connection rejected. Please click 'Connect Wallet' and approve in MetaMask.");
     } else {
       showGlobalError("Failed to connect wallet: " + getFriendlyError(err));
     }
   }
+}
+
+/**
+ * Registers MetaMask account and network change listeners once.
+ */
+function attachEthereumListeners() {
+  if (ethereumListenersAttached || !isMetaMaskInstalled()) return;
+  window.ethereum.on("accountsChanged", handleAccountsChanged);
+  window.ethereum.on("chainChanged", handleChainChanged);
+  ethereumListenersAttached = true;
 }
 
 /**
@@ -252,10 +264,7 @@ async function checkExistingConnection() {
 
     if (accounts.length > 0) {
       await handleAccountsChanged(accounts.map(a => a.address));
-
-      // Listen for changes
-      window.ethereum.on("accountsChanged", handleAccountsChanged);
-      window.ethereum.on("chainChanged", handleChainChanged);
+      attachEthereumListeners();
     }
   } catch (err) {
     console.log("No existing MetaMask connection:", err.message);
@@ -282,29 +291,43 @@ async function handleAccountsChanged(accounts) {
     signer   = await provider.getSigner();
 
     // Check network
-    await checkNetwork();
+    const networkOk = await checkNetwork();
 
-    // Only initialize contract if config is loaded
-    if (contractAddress && contractABI) {
-      contract = new ethers.Contract(contractAddress, contractABI, signer);
-
-      // Check if connected wallet is the contract owner
-      try {
-        const contractOwner = await contract.getOwner();
-        isContractOwner = currentAccount.toLowerCase() === contractOwner.toLowerCase();
-      } catch (err) {
+    // Only initialize contract if config is loaded and network matches
+    if (contractAddress && contractABI && networkOk) {
+      const code = await provider.getCode(contractAddress);
+      if (!code || code === "0x") {
+        contract = null;
         isContractOwner = false;
+        showGlobalError("Smart contract not found at the configured address on this network. Run 'npx hardhat run scripts/deploy.js --network localhost' and refresh.");
+      } else {
+        contract = new ethers.Contract(contractAddress, contractABI, signer);
+
+        // Check if connected wallet is the contract owner
+        try {
+          const contractOwner = await contract.getOwner();
+          isContractOwner = currentAccount.toLowerCase() === contractOwner.toLowerCase();
+        } catch (err) {
+          isContractOwner = false;
+        }
       }
     } else {
+      contract = null;
       isContractOwner = false;
     }
   } catch (err) {
     console.error("Error initializing contract:", err);
+    contract = null;
     isContractOwner = false;
   }
 
   updateWalletUI();
   updateIssuePageState();
+
+  const adminSection = document.getElementById("sectionAdmin");
+  if (adminSection && adminSection.classList.contains("active")) {
+    loadAdminDashboard();
+  }
 }
 
 /**
@@ -323,10 +346,19 @@ function resetWalletState() {
   currentAccount    = null;
   isWalletConnected = false;
   isContractOwner   = false;
+  isCorrectNetwork  = true;
   provider = null;
   signer   = null;
   contract = null;
+  const networkAlert = document.getElementById("networkAlert");
+  if (networkAlert) networkAlert.classList.remove("visible");
   updateWalletUI();
+  updateIssuePageState();
+
+  const adminSection = document.getElementById("sectionAdmin");
+  if (adminSection && adminSection.classList.contains("active")) {
+    loadAdminDashboard();
+  }
 }
 
 /**
@@ -363,19 +395,28 @@ function updateWalletUI() {
  * Checks if the connected network is the expected Hardhat network.
  */
 async function checkNetwork() {
-  if (!provider || !expectedChainId) return;
+  if (!provider || !expectedChainId) {
+    isCorrectNetwork = true;
+    return true;
+  }
 
   try {
     const network = await provider.getNetwork();
     const currentChainId = Number(network.chainId);
 
     if (currentChainId !== expectedChainId) {
+      isCorrectNetwork = false;
       document.getElementById("networkAlert").classList.add("visible");
+      return false;
     } else {
+      isCorrectNetwork = true;
       document.getElementById("networkAlert").classList.remove("visible");
+      return true;
     }
   } catch (err) {
     console.error("Error checking network:", err);
+    isCorrectNetwork = false;
+    return false;
   }
 }
 
@@ -423,6 +464,11 @@ async function issueCertificate() {
 
   if (!isWalletConnected) {
     showAlert("issueError", "issueErrorText", "Please connect your MetaMask wallet first.");
+    return;
+  }
+
+  if (!isCorrectNetwork) {
+    showAlert("issueError", "issueErrorText", `Wrong network detected. Please switch MetaMask to Hardhat Local Network (Chain ID: ${expectedChainId || 31337}).`);
     return;
   }
 
@@ -557,25 +603,18 @@ async function verifyById() {
     return;
   }
 
-  if (!contract) {
-    // Try to create a read-only contract if wallet is not connected
-    if (!provider && isMetaMaskInstalled()) {
-      try {
-        provider = new ethers.BrowserProvider(window.ethereum);
-      } catch (e) {
-        console.log("No provider");
-      }
-    }
+  if (!contractAddress || !contractABI) {
+    showAlert("verifyError", "verifyErrorText", "Smart contract configuration not found. Please run 'npx hardhat run scripts/deploy.js --network localhost' and refresh the page.");
+    return;
+  }
 
-    if (!provider || !contractAddress || !contractABI) {
-      showAlert("verifyError", "verifyErrorText", "Cannot connect to blockchain. Please ensure MetaMask is connected to the Hardhat local network and the contract is deployed.");
-      return;
-    }
-
-    // Read-only contract (no signer needed for view functions)
+  let verifyContract = contract;
+  let verifyProvider = provider;
+  if (!verifyContract || !isWalletConnected || !isCorrectNetwork) {
+    // Read-only contract (no MetaMask or wallet required for view functions)
     try {
-      const readProvider = new ethers.JsonRpcProvider("http://127.0.0.1:8545");
-      contract = new ethers.Contract(contractAddress, contractABI, readProvider);
+      verifyProvider = new ethers.JsonRpcProvider(expectedRpcUrl);
+      verifyContract = new ethers.Contract(contractAddress, contractABI, verifyProvider);
     } catch (err) {
       showAlert("verifyError", "verifyErrorText", "Failed to connect to local blockchain. Make sure 'npx hardhat node' is running.");
       return;
@@ -584,16 +623,23 @@ async function verifyById() {
 
   hideAlert("verifyError");
   hideElement("verifyResult");
+  resetFileVerificationUI();
   showElement("verifyLoading");
   document.getElementById("btnVerify").disabled = true;
 
   try {
+    // Ensure contract bytecode actually exists at configured address on this network
+    const deployedCode = await verifyProvider.getCode(contractAddress);
+    if (!deployedCode || deployedCode === "0x") {
+      throw new Error("contract not deployed at configured address");
+    }
+
     // First: quick status check
-    const [status, message] = await contract.verifyCertificate(certId);
+    const [status, message] = await verifyContract.verifyCertificate(certId);
     const statusNum = Number(status);
 
     // Then: get full certificate details
-    const certData = await contract.getCertificate(certId);
+    const certData = await verifyContract.getCertificate(certId);
 
     hideElement("verifyLoading");
 
@@ -608,6 +654,23 @@ async function verifyById() {
   } finally {
     document.getElementById("btnVerify").disabled = false;
   }
+}
+
+/**
+ * Resets any previous file hash verification UI before displaying a new certificate lookup.
+ */
+function resetFileVerificationUI() {
+  const fileInput = document.getElementById("verifyCertFile");
+  if (fileInput) fileInput.value = "";
+
+  const compareDiv = document.getElementById("hashCompareResult");
+  if (compareDiv) compareDiv.classList.remove("visible", "match", "mismatch");
+
+  const hashDisplay = document.getElementById("verifyHashDisplay");
+  if (hashDisplay) hashDisplay.classList.remove("visible");
+
+  const hashValue = document.getElementById("verifyFileHashValue");
+  if (hashValue) hashValue.textContent = "";
 }
 
 /**
@@ -832,13 +895,19 @@ async function loadAdminDashboard() {
             </td>
             <td>
               ${!isRevoked
-                ? `<button class="btn btn-danger" onclick="revokeFromTable('${escapeHtml(certData[0])}')">
+                ? `<button type="button" class="btn btn-danger btn-revoke-row">
                     🚫 Revoke
                   </button>`
                 : '<span style="color:var(--text-muted); font-size:0.78rem;">Revoked</span>'
               }
             </td>
           `;
+          if (!isRevoked) {
+            const revokeBtn = row.querySelector(".btn-revoke-row");
+            if (revokeBtn) {
+              revokeBtn.addEventListener("click", () => revokeFromTable(certData[0]));
+            }
+          }
           tbody.appendChild(row);
         } catch (certErr) {
           console.error("Error loading cert:", id, certErr);
@@ -871,6 +940,11 @@ async function revokeCertificate() {
 
   if (!certId) {
     showAlert("revokeError", "revokeErrorText", "Please enter a Certificate ID to revoke.");
+    return;
+  }
+
+  if (!isCorrectNetwork) {
+    showAlert("revokeError", "revokeErrorText", `Wrong network detected. Please switch MetaMask to Hardhat Local Network (Chain ID: ${expectedChainId || 31337}).`);
     return;
   }
 
@@ -924,6 +998,9 @@ async function revokeCertificate() {
  * @returns {Promise<string>} - Hex string of the SHA-256 hash
  */
 async function calculateSHA256(file) {
+  if (!window.crypto || !window.crypto.subtle) {
+    throw new Error("Web Crypto API is unavailable. Serve the app over http://localhost, http://127.0.0.1, or https://.");
+  }
   const arrayBuffer = await file.arrayBuffer();
   const hashBuffer  = await crypto.subtle.digest("SHA-256", arrayBuffer);
   const hashArray   = Array.from(new Uint8Array(hashBuffer));
@@ -1000,7 +1077,13 @@ function getFriendlyError(err) {
   const fullMsg = (message + " " + data + " " + reason).toLowerCase();
 
   // MetaMask user rejections
-  if (err.code === 4001 || fullMsg.includes("user rejected") || fullMsg.includes("user denied")) {
+  if (
+    err.code === 4001 ||
+    err.code === "ACTION_REJECTED" ||
+    err.info?.error?.code === 4001 ||
+    fullMsg.includes("user rejected") ||
+    fullMsg.includes("user denied")
+  ) {
     return "Transaction cancelled. You rejected the transaction in MetaMask.";
   }
 
@@ -1042,9 +1125,14 @@ function getFriendlyError(err) {
     return "Transaction ran out of gas. Please try again.";
   }
 
-  // Contract not deployed
-  if (fullMsg.includes("contract not deployed") || fullMsg.includes("no contract")) {
-    return "Smart contract not found. Please run: npx hardhat run scripts/deploy.js --network localhost";
+  // Contract not deployed or mismatched ABI/address
+  if (
+    err.code === "BAD_DATA" ||
+    fullMsg.includes("could not decode result data") ||
+    fullMsg.includes("contract not deployed") ||
+    fullMsg.includes("no contract")
+  ) {
+    return "Smart contract not found at the configured address on this network. Please run: npx hardhat run scripts/deploy.js --network localhost and refresh.";
   }
 
   // RPC errors
@@ -1145,6 +1233,16 @@ function showMetaMaskInstallMessage() {
 
 function showGlobalError(msg) {
   console.error(msg);
+  const banner = document.getElementById("globalErrorAlert");
+  if (!banner) return;
+
+  banner.textContent = "⚠️ " + msg;
+  banner.classList.add("visible");
+
+  if (globalErrorTimer) clearTimeout(globalErrorTimer);
+  globalErrorTimer = setTimeout(() => {
+    banner.classList.remove("visible");
+  }, 7000);
 }
 
 // ================================================================

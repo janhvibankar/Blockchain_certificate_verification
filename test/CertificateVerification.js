@@ -405,6 +405,62 @@ describe("CertificateVerification", function () {
       ).to.be.revertedWith("Student name cannot be empty");
     });
 
+    it("Should reject empty student email", async function () {
+      await expect(
+        contract.issueCertificate(
+          sampleCert.certificateId,
+          sampleCert.studentName,
+          "", // Empty email
+          sampleCert.courseName,
+          sampleCert.instituteName,
+          sampleCert.issueDate,
+          sampleCert.certificateHash
+        )
+      ).to.be.revertedWith("Student email cannot be empty");
+    });
+
+    it("Should reject empty course name", async function () {
+      await expect(
+        contract.issueCertificate(
+          sampleCert.certificateId,
+          sampleCert.studentName,
+          sampleCert.studentEmail,
+          "", // Empty course
+          sampleCert.instituteName,
+          sampleCert.issueDate,
+          sampleCert.certificateHash
+        )
+      ).to.be.revertedWith("Course name cannot be empty");
+    });
+
+    it("Should reject empty institute name", async function () {
+      await expect(
+        contract.issueCertificate(
+          sampleCert.certificateId,
+          sampleCert.studentName,
+          sampleCert.studentEmail,
+          sampleCert.courseName,
+          "", // Empty institute
+          sampleCert.issueDate,
+          sampleCert.certificateHash
+        )
+      ).to.be.revertedWith("Institute name cannot be empty");
+    });
+
+    it("Should reject empty issue date", async function () {
+      await expect(
+        contract.issueCertificate(
+          sampleCert.certificateId,
+          sampleCert.studentName,
+          sampleCert.studentEmail,
+          sampleCert.courseName,
+          sampleCert.instituteName,
+          "", // Empty issue date
+          sampleCert.certificateHash
+        )
+      ).to.be.revertedWith("Issue date cannot be empty");
+    });
+
     it("Should reject empty certificate hash", async function () {
       await expect(
         contract.issueCertificate(

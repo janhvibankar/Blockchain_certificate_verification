@@ -1,158 +1,118 @@
-# 🎓 Blockchain Certificate Verification System
+# Blockchain Certificate Verification System
 
-[![Solidity](https://img.shields.io/badge/Solidity-0.8.19-363636?style=for-the-badge&logo=solidity)](https://soliditylang.org/)
-[![Hardhat](https://img.shields.io/badge/Hardhat-2.x-yellow?style=for-the-badge)](https://hardhat.org/)
-[![Ethereum](https://img.shields.io/badge/Ethereum-Local%20Network-627EEA?style=for-the-badge&logo=ethereum)](https://ethereum.org/)
-[![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?style=for-the-badge&logo=javascript)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
-[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
+A decentralized application (DApp) for issuing, verifying, and revoking academic certificates on a local Ethereum blockchain using Solidity, Hardhat, ethers.js v6, MetaMask, and browser-side SHA-256 hashing.
 
-> A decentralized application (DApp) for issuing, verifying, and revoking academic certificates on the Ethereum blockchain — ensuring tamper-proof credential management using smart contracts and SHA-256 hashing.
+**Repository:** <https://github.com/janhvibankar/blockchain-certificate-verification>
 
 ---
 
-## 📌 Problem Statement
+## Problem Statement
 
-Traditional paper-based and digitally-issued certificates are highly vulnerable to forgery, tampering, and fraudulent verification. Organizations that rely on centralized databases are exposed to single points of failure, data breaches, and manipulation by insiders. Employers and institutions cannot easily verify the authenticity of certificates without contacting the issuing authority directly — a slow, inefficient, and sometimes unreliable process.
+Traditional paper certificates and centralized digital certificate portals are vulnerable to forgery, unauthorized modification, single points of failure, and slow manual verification. Employers and third-party institutions often have to contact an issuing registrar directly, which introduces delays and relies entirely on trust in a single institution's mutable database.
 
----
+## Proposed Solution
 
-## 💡 Proposed Solution
-
-This project proposes a **Blockchain-based Certificate Verification System** that leverages the immutability and transparency of the Ethereum blockchain to store and verify certificate records. Certificate data is hashed using **SHA-256** and stored on the blockchain via a **Solidity smart contract**. Any third party can verify a certificate's authenticity instantly without needing to trust a central authority.
+This project implements a prototype **Blockchain Certificate Verification System** where an authorized institute administrator records certificate metadata and a **SHA-256 cryptographic file hash** inside an immutable **Solidity smart contract** (`CertificateVerification.sol`) deployed on a local **Hardhat Ethereum network**. Anyone can query the smart contract by Certificate ID to inspect the certificate status (`Valid`, `Revoked`, or `Not Found`) and verify file integrity locally in the browser using the Web Crypto API without uploading documents to a server.
 
 ---
 
-## 🎯 Objectives
+## Key Features
 
-1. Develop a decentralized platform for issuing academic certificates.
-2. Implement SHA-256 hashing to protect certificate integrity.
-3. Enable instant, trustless certificate verification by anyone.
-4. Allow authorized administrators to revoke invalid certificates.
-5. Provide file-based verification to detect document tampering.
-6. Eliminate dependency on centralized databases and intermediaries.
+### Implemented Features
+- **Admin-Only Certificate Issuance**: Only the deploying wallet (`owner`) can issue certificates containing `certificateId`, `studentName`, `studentEmail`, `courseName`, `instituteName`, `issueDate`, and `certificateHash`.
+- **Duplicate & Empty Input Protection**: The smart contract rejects duplicate Certificate IDs and empty string fields.
+- **Public Certificate Verification**: Anyone can verify a certificate by ID directly against the blockchain (`verifyCertificate()` and `getCertificate()`), including read-only JSON-RPC fallback when MetaMask is not installed or not connected.
+- **Client-Side SHA-256 File Integrity Check**: Uses the browser's `crypto.subtle.digest("SHA-256", ...)` to hash PDF, PNG, or JPG files locally and compare against the on-chain `certificateHash` to detect tampering.
+- **Permanent Certificate Revocation**: The admin can permanently revoke an existing certificate (`revokeCertificate()`), changing its verification status to revoked.
+- **Admin Dashboard**: Displays connected admin wallet, total issued/revoked counts, and a table of all issued certificates with one-click revocation.
+- **Automatic Frontend Config Generation**: `scripts/deploy.js` automatically writes the deployed contract address and ABI to `deployments/contract-address.json` and `frontend/contract-config.js`.
 
----
-
-## ✨ Features
-
-### 👩‍💼 Admin Features
-- **Issue Certificate** — Issue a new certificate with student name, course, date, grade, and unique certificate ID.
-- **Revoke Certificate** — Mark a previously issued certificate as revoked/invalid.
-- **View All Issued Certificates** — Browse all certificates stored on the blockchain.
-- **File Hash Verification** — Upload a certificate PDF and compute its SHA-256 hash for integrity checking.
-
-### 🔍 Verifier Features
-- **Verify by Certificate ID** — Instantly verify certificate authenticity using the certificate ID.
-- **Verify by File Upload** — Upload a certificate file and detect if it has been tampered with.
-- **View Certificate Details** — Display full certificate details (student, course, grade, date, issuer, status).
-- **Revocation Status Check** — Immediately see if a certificate has been revoked.
+### Future Scope (Not Yet Implemented)
+- Public testnet/mainnet deployment (e.g., Sepolia or Layer-2 networks)
+- Decentralized document storage on IPFS
+- Multi-institution / role-based access control (RBAC)
+- QR code generation for certificates and mobile scanning
+- Batch certificate issuance and ERC-721 / Soulbound token representation
 
 ---
 
-## 🛠️ Technology Stack
+## Technology Stack
 
-| Layer              | Technology           | Version   | Purpose                                      |
-|--------------------|----------------------|-----------|----------------------------------------------|
-| Smart Contract     | Solidity             | 0.8.19    | On-chain certificate logic                   |
-| Blockchain Network | Ethereum (Hardhat)   | Local      | Decentralized ledger                         |
-| Dev Framework      | Hardhat              | 2.x       | Compile, deploy, and test smart contracts    |
-| Frontend           | HTML / CSS / JS      | ES6+      | DApp user interface                          |
-| Blockchain Library | ethers.js            | 5.x       | Connect frontend to Ethereum                 |
-| Wallet             | MetaMask             | Latest    | Browser-based Ethereum wallet                |
-| Hashing            | Web Crypto API       | Native    | SHA-256 certificate file hashing             |
-| Testing            | Hardhat + Chai       | -         | Smart contract unit testing                  |
-| IDE                | Visual Studio Code   | Latest    | Development environment                      |
+| Layer | Technology | Version (Actual) | Purpose |
+|---|---|---|---|
+| Smart Contract | Solidity | `0.8.19` | On-chain certificate storage, access control, and verification |
+| Blockchain Framework | Hardhat | `^2.22.0` (`2.29.1` installed) | Compilation, local Ethereum node, deployment, and testing |
+| Hardhat Tooling | `@nomicfoundation/hardhat-toolbox` | `^4.0.0` (`4.0.0` installed) | Ethers plugin, Chai matchers, testing utilities |
+| Environment Config | `dotenv` | `^16.4.5` (`16.6.1` installed) | Loads `.env` variables in `hardhat.config.js` |
+| Frontend UI | HTML5, CSS3, Vanilla JavaScript | ES6+ | Single-page DApp interface (`frontend/index.html`) |
+| Web3 Client | `ethers.js` | `6.7.1` (CDN in UI) / `6.17.0` (Hardhat) | Provider, signer, ABI encoding, and contract calls |
+| Wallet | MetaMask | Browser Extension | Account management and transaction signing |
+| File Hashing | Web Crypto API (`crypto.subtle`) | Browser Native | Local SHA-256 hashing of certificate files |
+| Testing | Mocha + Chai (via Hardhat) | `chai@4.5.0` | Smart contract unit testing (31 tests) |
 
 ---
 
-## 🏗️ System Architecture
+## System Architecture
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                        USER INTERFACE LAYER                         │
-│                    HTML + CSS + JavaScript DApp                      │
-│              (Admin Panel / Verifier Panel / File Check)            │
-└────────────────────────────┬────────────────────────────────────────┘
-                             │
-                             ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                       WALLET / AUTH LAYER                           │
-│                    MetaMask Browser Extension                        │
-│           (Account Management / Transaction Signing)                │
-└────────────────────────────┬────────────────────────────────────────┘
-                             │
-                             ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                      BLOCKCHAIN LIBRARY LAYER                       │
-│                           ethers.js v5                              │
-│        (Contract interaction / ABI encoding / Event listening)      │
-└────────────────────────────┬────────────────────────────────────────┘
-                             │
-                             ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                       SMART CONTRACT LAYER                          │
-│               CertificateVerification.sol (Solidity)                │
-│     issueCertificate() / verifyCertificate() / revokeCertificate()  │
-└────────────────────────────┬────────────────────────────────────────┘
-                             │
-                             ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                        BLOCKCHAIN LAYER                             │
-│               Ethereum Hardhat Local Node (Chain ID: 31337)         │
-│            (Immutable ledger / Decentralized storage)               │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    User["User (Admin or Verifier in Browser)"] --> UI["Frontend SPA (frontend/index.html + app.js)"]
+    UI -->|"SHA-256 File Hashing"| Crypto["Browser Web Crypto API (crypto.subtle)"]
+    UI -->|"Write Transactions (Issue / Revoke)"| MM["MetaMask Extension (window.ethereum)"]
+    MM -->|"Signed TX via BrowserProvider"| Ethers["ethers.js v6"]
+    UI -->|"Read-Only Calls (When Wallet Disconnected)"| RpcFallback["ethers.JsonRpcProvider (127.0.0.1:8545)"]
+    Ethers -->|"JSON-RPC"| Node["Hardhat Local Network (Chain ID: 31337)"]
+    RpcFallback -->|"JSON-RPC"| Node
+    Node --> Contract["CertificateVerification.sol"]
 ```
 
+For deeper architectural and sequence diagrams, see [docs/TECHNICAL_DOCUMENTATION.md](docs/TECHNICAL_DOCUMENTATION.md).
+
 ---
 
-## 📁 Project Structure
+## Project Structure
 
-```
-blockchain_cerficate/
-│
+```text
+Blockchain Certificate Verification System/
 ├── contracts/
-│   └── CertificateVerification.sol   # Main smart contract
-│
-├── scripts/
-│   └── deploy.js                     # Deployment script
-│
-├── test/
-│   └── CertificateVerification.js    # Smart contract tests (27 tests)
-│
+│   └── CertificateVerification.sol      # Main Solidity smart contract
+├── deployments/                         # Auto-generated deployment metadata (gitignored)
+│   └── contract-address.json
+├── docs/                                # Project documentation suite
+│   ├── PROJECT_OVERVIEW.md              # Non-technical project explanation
+│   ├── PROJECT_REPORT.md                # Academic-style project report
+│   ├── SECURITY_ANALYSIS.md             # Security review and threat model
+│   ├── SETUP_AND_DEPLOYMENT.md          # Detailed setup & troubleshooting guide
+│   ├── TECHNICAL_DOCUMENTATION.md       # Complete developer documentation
+│   ├── TESTING_REPORT.md                # Automated & manual testing report
+│   └── VIVA_AND_INTERVIEW_PREPARATION.md
 ├── frontend/
-│   ├── index.html                    # Admin panel UI
-│   ├── verify.html                   # Verifier panel UI
-│   ├── style.css                     # Stylesheet
-│   └── app.js                        # Frontend JavaScript logic
-│
-├── artifacts/                        # Compiled contract artifacts (auto-generated)
-├── cache/                            # Hardhat cache (auto-generated)
-│
-├── hardhat.config.js                 # Hardhat configuration
-├── package.json                      # Node.js dependencies
-├── .env                              # Environment variables (gitignored)
-├── .env.example                      # Example environment file
-├── .gitignore                        # Git ignore rules
-├── README.md                         # This file
-├── PROJECT_DOCUMENTATION.md          # Full project report
-└── VIVA_QUESTIONS.md                 # Viva preparation Q&A
+│   ├── app.js                           # DApp logic, ethers.js, Web Crypto SHA-256
+│   ├── contract-config.js               # Auto-generated ABI & address (gitignored)
+│   ├── index.html                       # Single-page UI (Home, Issue, Verify, Admin, About)
+│   └── style.css                        # Responsive dark-theme styling
+├── scripts/
+│   └── deploy.js                        # Deploys contract & writes frontend config
+├── test/
+│   └── CertificateVerification.js       # 31 Hardhat/Chai smart contract unit tests
+├── .env.example                         # Optional environment variable template
+├── .gitignore                           # Git ignore rules
+├── hardhat.config.js                    # Solidity 0.8.19 & network configuration
+├── package.json                         # Project manifest and npm scripts
+├── package-lock.json                    # Locked dependency tree
+└── README.md
 ```
 
 ---
 
-## ✅ Prerequisites
+## Prerequisites
 
-Before you begin, ensure you have the following installed:
+- **Node.js**: v18+ recommended (verified with `v20.20.2`)
+- **npm**: v8+ recommended (verified with `10.8.2`)
+- **MetaMask**: Browser extension installed in Chrome, Firefox, Edge, or Brave (required for issuing and revoking certificates)
+- **Local HTTP Server**: VS Code Live Server, Python (`python -m http.server`), or `npx http-server`
 
-| Tool         | Minimum Version | Download                                                |
-|--------------|-----------------|----------------------------------------------------------|
-| Node.js      | v16.x or higher | [nodejs.org](https://nodejs.org/)                       |
-| npm          | v7.x or higher  | Included with Node.js                                   |
-| MetaMask     | Latest          | [metamask.io](https://metamask.io/)                     |
-| VS Code      | Latest          | [code.visualstudio.com](https://code.visualstudio.com/) |
-| Git          | Latest          | [git-scm.com](https://git-scm.com/)                     |
-
-Verify installation:
+Verify Node.js and npm:
 ```bash
 node --version
 npm --version
@@ -160,378 +120,166 @@ npm --version
 
 ---
 
-## 🚀 Installation
+## Installation
 
-Follow these steps carefully to set up the project locally:
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/janhvibankar/blockchain-certificate-verification.git
+   cd blockchain-certificate-verification
+   ```
 
-**Step 1:** Clone the repository
-```bash
-git clone https://github.com/your-username/blockchain_cerficate.git
-cd blockchain_cerficate
-```
+2. **Install dependencies:**
+   ```bash
+   npm install
+   ```
 
-**Step 2:** Install all Node.js dependencies
-```bash
-npm install
-```
+---
 
-**Step 3:** Install Hardhat (if not already installed globally)
-```bash
-npm install --save-dev hardhat
-```
+## Environment Configuration
 
-**Step 4:** Copy the environment file and configure it
+For **local Hardhat development**, no `.env` file is required. Hardhat automatically provides local test accounts and `hardhat.config.js` configures `localhost` (`http://127.0.0.1:8545`, Chain ID `31337`).
+
+If you later extend `hardhat.config.js` for a public testnet, copy `.env.example` to `.env`:
 ```bash
 cp .env.example .env
 ```
+The `.env.example` template contains commented placeholders for `PRIVATE_KEY`, `ALCHEMY_API_KEY`, and `ETHERSCAN_API_KEY`. Never commit `.env` or real private keys to Git.
 
-**Step 5:** Verify the Hardhat setup
-```bash
-npx hardhat --version
-```
+---
 
-**Step 6:** Compile the smart contracts
+## Compilation, Local Network Setup & Deployment
+
+### 1. Compile Smart Contracts
 ```bash
 npx hardhat compile
 ```
+This compiles `contracts/CertificateVerification.sol` using Solidity `0.8.19` and writes build outputs to `artifacts/` and `cache/`.
 
-You should see output confirming compilation success and the creation of the `artifacts/` folder.
-
----
-
-## ⚙️ Configuration
-
-Create a `.env` file in the root directory. The `.env.example` template is as follows:
-
-```env
-# .env.example
-
-# Private key of the deployer account (Hardhat Account #0 - for development only)
-# WARNING: Never use this key on a real/mainnet network
-PRIVATE_KEY=0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
-
-# RPC URL of the local Hardhat node
-RPC_URL=http://127.0.0.1:8545
-
-# Chain ID for the Hardhat local network
-CHAIN_ID=31337
-
-# (Optional) Etherscan API key for mainnet/testnet verification
-ETHERSCAN_API_KEY=your_etherscan_api_key_here
-```
-
-> ⚠️ **Security Warning:** The private key above is the Hardhat default Account #0. It is publicly known and only safe for **local development**. Never use it on a real network. Never commit your real `.env` file to version control.
-
----
-
-## 📦 Smart Contract Deployment
-
-You need **two terminal windows** open simultaneously.
-
-### Terminal 1 — Start the Local Hardhat Blockchain Node
+### 2. Start the Local Blockchain Node (Terminal 1)
 ```bash
 npx hardhat node
 ```
+Keep this terminal open. It starts a local JSON-RPC node at `http://127.0.0.1:8545` (Chain ID `31337`) with 20 pre-funded test accounts (10,000 ETH each).
 
-This starts a local Ethereum node at `http://127.0.0.1:8545` with Chain ID `31337`. You will see 20 test accounts with 10000 ETH each printed in the terminal. **Keep this terminal running.**
-
-### Terminal 2 — Deploy the Smart Contract
+### 3. Deploy the Smart Contract (Terminal 2)
 ```bash
 npx hardhat run scripts/deploy.js --network localhost
 ```
-
-After successful deployment, you will see output like:
-```
-Deploying CertificateVerification contract...
-Contract deployed to: 0x5FbDB2315678afecb367f032d93F642f64180aa3
-Contract owner: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
-```
-
-> 📋 **Important:** Copy the contract address printed in the terminal. You will need to update this address in your frontend JavaScript file (`app.js` or `config.js`).
+`scripts/deploy.js` deploys `CertificateVerification` from Hardhat Account #0 and automatically writes:
+- `deployments/contract-address.json`
+- `frontend/contract-config.js` (contract address, owner address, chain ID `31337`, RPC URL, and full ABI)
 
 ---
 
-## 🦊 MetaMask Setup
+## MetaMask Configuration
 
-### Step 1: Add the Hardhat Local Network to MetaMask
-
-1. Open MetaMask in your browser.
-2. Click the **network dropdown** at the top (usually shows "Ethereum Mainnet").
-3. Click **"Add a network"** → **"Add a network manually"**.
-4. Fill in the following details:
-
-| Field            | Value                     |
-|------------------|---------------------------|
-| Network Name     | `Hardhat Local`           |
-| New RPC URL      | `http://127.0.0.1:8545`   |
-| Chain ID         | `31337`                   |
-| Currency Symbol  | `ETH`                     |
-| Block Explorer   | *(leave blank)*           |
-
-5. Click **Save** and switch to the **Hardhat Local** network.
-
-### Step 2: Import the Admin Account (Account #0)
-
-1. In MetaMask, click the **account icon** (top right circle).
-2. Click **"Import Account"**.
-3. Select **"Private Key"** as the import type.
-4. Paste the following private key:
-
-```
-0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
-```
-
-5. Click **Import**.
-
-You should now see:
-- **Account Address:** `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`
-- **Balance:** 10000 ETH (local test ETH — not real)
-
-> This is the **admin account** — the contract owner who can issue and revoke certificates.
+1. **Add the Hardhat Local Network** in MetaMask (**Networks → Add a network manually**):
+   - **Network Name:** `Hardhat Local`
+   - **New RPC URL:** `http://127.0.0.1:8545`
+   - **Chain ID:** `31337`
+   - **Currency Symbol:** `ETH`
+2. **Import the Admin Account**:
+   - Copy the **Private Key of Account #0** printed in the `npx hardhat node` terminal (`0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`).
+   - In MetaMask, choose **Import Account** → paste the private key.
+   - **Warning:** Hardhat test keys are publicly known and must **never** be used with real funds or on public networks.
 
 ---
 
-## 🌐 Running the Frontend
+## Running the Frontend
 
-### Option 1: VS Code Live Server (Recommended)
+Serve `frontend/` over HTTP (do **not** open `index.html` via `file://`, as MetaMask will not inject `window.ethereum` and Web Crypto API requires a secure context such as `http://localhost` or `http://127.0.0.1`):
 
-1. Install the **Live Server** extension in VS Code (`ritwickdey.LiveServer`).
-2. Right-click on `frontend/index.html`.
-3. Select **"Open with Live Server"**.
-4. The app will open at `http://127.0.0.1:5500`.
+- **Using Python:**
+  ```bash
+  cd frontend
+  python -m http.server 8080
+  ```
+  Open <http://localhost:8080> (or <http://127.0.0.1:8080>).
 
-### Option 2: Python HTTP Server
+- **Using Node.js:**
+  ```bash
+  npx http-server frontend -p 8080
+  ```
 
-```bash
-cd frontend
-python -m http.server 8080
-```
-
-Then open your browser and go to: `http://localhost:8080`
-
-### Option 3: Node.js HTTP Server
-
-```bash
-npx http-server frontend -p 8080
-```
-
-> ⚠️ **Important:** Do NOT open the HTML file directly by double-clicking (file:// protocol). MetaMask requires the page to be served over HTTP or HTTPS to inject the `window.ethereum` object.
+- **Using VS Code Live Server:** Right-click `frontend/index.html` and choose **Open with Live Server**.
 
 ---
 
-## 📝 How to Issue a Certificate
+## Core Workflows
 
-1. Open the Admin Panel (`index.html`) in your browser.
-2. Ensure MetaMask is connected and set to **Hardhat Local** network.
-3. Click **"Connect Wallet"** — MetaMask will prompt you to connect.
-4. Fill in the **Issue Certificate** form with demo data:
+### 1. Certificate Issuance (Admin Only)
+1. Connect MetaMask with the contract deployer/owner account on **Hardhat Local (31337)**.
+2. Open the **Issue Certificate** tab.
+3. Fill in `Certificate ID`, `Issue Date`, `Student Name`, `Student Email`, `Course Name`, and `Institute Name`.
+4. Upload a certificate file (`PDF`, `PNG`, or `JPG`) to auto-compute its SHA-256 hash (or enter a hash manually).
+5. Click **Issue Certificate on Blockchain** and confirm the transaction in MetaMask.
 
-| Field              | Demo Value                          |
-|--------------------|--------------------------------------|
-| Certificate ID     | `CERT-2024-001`                      |
-| Student Name       | `Rahul Sharma`                       |
-| Course Name        | `Bachelor of Computer Science`       |
-| Issue Date         | `2024-05-15`                         |
-| Grade              | `A+`                                 |
-| Certificate Hash   | *(auto-generated or enter manually)* |
+### 2. Certificate Verification (Public)
+1. Open the **Verify Certificate** tab (works even without connecting a wallet, via local JSON-RPC fallback).
+2. Enter the Certificate ID (e.g., `CERT-2026-001`) and click **Verify Certificate**.
+3. The UI displays `CERTIFICATE VERIFIED`, `CERTIFICATE REVOKED`, or `CERTIFICATE NOT FOUND` along with on-chain details.
 
-5. Click **"Issue Certificate"**.
-6. MetaMask will pop up asking to **confirm the transaction** — click **Confirm**.
-7. Wait for the transaction to be mined (a few seconds on local network).
-8. A success message will appear with the transaction hash.
+### 3. File-Integrity Verification
+1. After verifying an active certificate by ID, upload the certificate file in the **Verify Certificate File Integrity** section.
+2. The browser computes its SHA-256 hash locally and compares it with `certificateHash` from the smart contract.
+3. Any single-byte modification changes the hash and triggers a mismatch warning.
 
----
-
-## 🔍 How to Verify a Certificate
-
-1. Open the Verifier Panel (`verify.html`) in your browser.
-2. No wallet connection is needed for verification (it's a read-only operation).
-3. Enter the **Certificate ID** (e.g., `CERT-2024-001`) in the search field.
-4. Click **"Verify Certificate"**.
-5. The system will query the blockchain and display:
-   - ✅ **VALID** — Certificate exists, is not revoked, details shown.
-   - ❌ **INVALID** — Certificate not found on blockchain.
-   - 🚫 **REVOKED** — Certificate was issued but has been revoked.
+### 4. Certificate Revocation (Admin Only)
+1. Connect the admin wallet and open the **Admin Dashboard** tab.
+2. Click **Revoke** next to a certificate in the table or enter the Certificate ID in the **Revoke Certificate** card.
+3. Confirm the prompt and approve the MetaMask transaction. Revocation is permanent.
 
 ---
 
-## 📂 How to Verify Certificate File Integrity
+## Testing
 
-1. Go to the **File Verification** section.
-2. Click **"Choose File"** and select the certificate PDF/image.
-3. The Web Crypto API will compute the **SHA-256 hash** of the file.
-4. Click **"Verify File"** to check if the computed hash matches the one stored on the blockchain.
-5. Result:
-   - ✅ **File is authentic** — Hash matches the blockchain record.
-   - ❌ **File has been tampered** — Hash does not match; the file was modified.
-
----
-
-## 🚫 How to Revoke a Certificate
-
-1. Open the **Admin Panel** with the admin (contract owner) account connected in MetaMask.
-2. Go to the **Revoke Certificate** section.
-3. Enter the **Certificate ID** to revoke.
-4. Click **"Revoke Certificate"**.
-5. Confirm the MetaMask transaction.
-6. The certificate is now permanently marked as **REVOKED** on the blockchain.
-
-> ⚠️ Note: Only the **contract owner** (admin) can revoke certificates. Any other account will get a transaction error.
-
----
-
-## 🧪 Testing
-
-Run the full test suite with:
-
+Run the automated smart contract test suite:
 ```bash
 npx hardhat test
 ```
+Verified output: **31 passing** tests in `test/CertificateVerification.js` covering deployment, issuance, retrieval, duplicate ID prevention, authorization (`onlyOwner`), revocation, verification statuses (`0`, `1`, `2`), event emissions, empty-input checks for all 7 fields, and multiple certificates.
 
-Expected output:
-```
-  CertificateVerification
-    Deployment
-      ✔ Should set the right owner
-      ✔ Should deploy with zero certificates
-    Certificate Issuance
-      ✔ Should issue a certificate successfully
-      ✔ Should emit CertificateIssued event
-      ✔ Should reject duplicate certificate IDs
-      ✔ Should reject empty certificate ID
-      ✔ Should reject empty student name
-      ✔ Should reject empty course name
-      ✔ Should reject empty certificate hash
-      ✔ Only owner can issue certificates
-    Certificate Verification
-      ✔ Should verify a valid certificate
-      ✔ Should return false for non-existent certificate
-      ✔ Should return false for revoked certificate
-      ✔ Should return correct certificate details
-    Certificate Revocation
-      ✔ Should revoke a certificate successfully
-      ✔ Should emit CertificateRevoked event
-      ✔ Should not revoke non-existent certificate
-      ✔ Only owner can revoke certificates
-      ✔ Cannot revoke already revoked certificate
-    ... (and more)
-
-  27 passing (2s)
-```
+See [docs/TESTING_REPORT.md](docs/TESTING_REPORT.md) for the complete test matrix, local RPC verification details, and manual MetaMask testing checklist.
 
 ---
 
-## ❗ Common Errors and Solutions
+## Common Errors & Troubleshooting
 
-### Error 1: `MetaMask is not installed`
-**Cause:** MetaMask browser extension is not installed.  
-**Solution:** Install MetaMask from [metamask.io](https://metamask.io/) and reload the page.
+| Error / Symptom | Likely Cause | Fix |
+|---|---|---|
+| `Smart contract not found at the configured address` / `BAD_DATA` | Hardhat node was restarted (resetting chain state) without redeploying | Run `npx hardhat run scripts/deploy.js --network localhost` and refresh the browser |
+| `Nonce too high` / `Invalid nonce` in MetaMask | MetaMask cached nonces from a previous Hardhat node session | In MetaMask: **Settings → Advanced → Clear activity tab data** |
+| `Wrong network detected` | MetaMask is on Mainnet or another chain instead of `31337` | Switch MetaMask to **Hardhat Local (Chain ID: 31337)** |
+| `Access denied: Only the institute admin can perform this action` | Connected MetaMask account is not the deployer (`owner`) | Switch MetaMask to Account #0 (deployer address) |
+| `Web Crypto API is unavailable` | Page opened via `file://` or non-localhost HTTP IP | Serve over `http://localhost`, `http://127.0.0.1`, or `https://` |
 
----
-
-### Error 2: `Wrong network detected`
-**Cause:** MetaMask is connected to Ethereum Mainnet or another network instead of Hardhat Local.  
-**Solution:** Switch MetaMask to the **Hardhat Local** network (Chain ID: 31337).
-
----
-
-### Error 3: `Contract not deployed / Invalid contract address`
-**Cause:** The contract address in `app.js` doesn't match the deployed contract, or the Hardhat node was restarted (which resets the blockchain state).  
-**Solution:** Restart the Hardhat node, redeploy the contract, and update the contract address in the frontend code.
+For additional troubleshooting steps, see [docs/SETUP_AND_DEPLOYMENT.md](docs/SETUP_AND_DEPLOYMENT.md).
 
 ---
 
-### Error 4: `Cannot connect to http://127.0.0.1:8545`
-**Cause:** The Hardhat node is not running.  
-**Solution:** Open a terminal and run `npx hardhat node`. Keep it running in the background.
+## Security Considerations & Known Limitations
+
+- **Local Network Ephemerality**: Local Hardhat node state lives in memory and resets whenever `npx hardhat node` stops.
+- **Single Admin (`owner`)**: Only the deployer address can issue or revoke certificates, with no ownership transfer or multi-admin RBAC.
+- **No Off-Chain File Storage**: Only the SHA-256 hash is stored on-chain; institutions/students retain the actual PDF/image files.
+- **Public On-Chain Metadata**: `studentName`, `studentEmail`, and `certificateIds` are readable on-chain by anyone querying the contract; on a public blockchain this would expose PII.
+- **No Formal External Audit**: This repository has undergone a code review and unit/RPC verification, not a formal third-party professional security audit. See [docs/SECURITY_ANALYSIS.md](docs/SECURITY_ANALYSIS.md).
 
 ---
 
-### Error 5: `Transaction reverted: Only owner can perform this action`
-**Cause:** You are trying to issue or revoke a certificate using a non-admin MetaMask account.  
-**Solution:** Switch to the admin account (`0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`) in MetaMask.
+## Documentation Index
+
+- [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md) — Non-technical overview for general readers
+- [docs/TECHNICAL_DOCUMENTATION.md](docs/TECHNICAL_DOCUMENTATION.md) — Architecture, smart contract internals, cryptography, and frontend integration
+- [docs/SETUP_AND_DEPLOYMENT.md](docs/SETUP_AND_DEPLOYMENT.md) — Step-by-step setup, deployment, MetaMask setup, and troubleshooting
+- [docs/TESTING_REPORT.md](docs/TESTING_REPORT.md) — Automated tests, RPC verification, and manual browser test checklist
+- [docs/SECURITY_ANALYSIS.md](docs/SECURITY_ANALYSIS.md) — Smart contract and DApp security review
+- [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md) — Academic-style project report
+- [docs/VIVA_AND_INTERVIEW_PREPARATION.md](docs/VIVA_AND_INTERVIEW_PREPARATION.md) — Technical Q&A for project evaluations and interviews
 
 ---
 
-### Error 6: `Certificate ID already exists`
-**Cause:** You are trying to issue a certificate with a Certificate ID that is already registered on the blockchain.  
-**Solution:** Use a unique Certificate ID (e.g., `CERT-2024-002`).
+## Author & License
 
----
-
-### Error 7: `window.ethereum is undefined`
-**Cause:** The HTML file is being opened directly (using `file://` protocol) instead of being served by an HTTP server.  
-**Solution:** Use VS Code Live Server or `python -m http.server` to serve the files over HTTP.
-
----
-
-### Error 8: `Nonce too high` or `Invalid nonce`
-**Cause:** MetaMask has cached a nonce from a previous Hardhat session. When the Hardhat node restarts, the blockchain resets, but MetaMask still has old state.  
-**Solution:** In MetaMask, go to **Settings → Advanced → Clear Activity Tab Data** (or "Reset Account"). This resets the nonce without removing your accounts.
-
----
-
-### Error 9: `npm install` fails — ENOENT or permission error
-**Cause:** Node.js or npm is not properly installed, or there's a permission issue.  
-**Solution:** Run the terminal as Administrator (Windows) or use `sudo` (Linux/Mac). Verify Node.js installation with `node --version`.
-
----
-
-### Error 10: `HardhatError: Cannot find module` 
-**Cause:** Dependencies are not installed.  
-**Solution:** Run `npm install` in the project root directory.
-
----
-
-## 🔮 Future Scope
-
-- **Testnet/Mainnet Deployment** — Deploy to Ethereum testnets (Sepolia, Goerli) and eventually mainnet for real-world use.
-- **IPFS Integration** — Store actual certificate PDFs on IPFS and save only the content hash on-chain to reduce gas costs.
-- **QR Code Verification** — Generate a QR code for each certificate that links directly to the blockchain verification page.
-- **Multi-Institution Support** — Allow multiple educational institutions to register and issue certificates under their own authority.
-- **Mobile Application** — Develop a React Native mobile app for easy certificate verification on smartphones.
-- **NFT Certificates** — Issue certificates as ERC-721 Non-Fungible Tokens (NFTs) for better ownership representation.
-- **Role-Based Access Control** — Implement multiple admin roles (super-admin, institution admin, verifier) using OpenZeppelin's access control.
-- **Email Notifications** — Notify students via email when their certificates are issued or revoked.
-- **Batch Issuance** — Issue multiple certificates in a single transaction to reduce gas costs for institutions.
-
----
-
-## ⚠️ Limitations
-
-- **Local Network Only** — This project runs on a local Hardhat node. Data is lost when the node is restarted.
-- **No IPFS Storage** — The actual certificate documents are not stored on-chain or on IPFS; only hashes are stored.
-- **Gas Costs** — On real Ethereum mainnet, issuing certificates costs real ETH (gas fees). On local, gas is free.
-- **Single Admin** — Currently, only one admin (the contract deployer) can issue/revoke certificates.
-- **No Backend** — There is no traditional backend/API. All data comes directly from the blockchain.
-- **MetaMask Dependency** — The DApp requires MetaMask to be installed. Users without MetaMask cannot interact with the admin features.
-- **No Authentication UI** — There's no login system; admin access is controlled purely by the MetaMask wallet address.
-
----
-
-## 🔒 Security Considerations
-
-1. **Private Key Protection** — Never commit real private keys to version control. The key shown in this README is for local development only.
-2. **`onlyOwner` Modifier** — All state-changing admin functions are protected by the `onlyOwner` modifier in the smart contract.
-3. **Input Validation** — The smart contract validates all inputs using `require()` statements to prevent empty or duplicate data.
-4. **Immutability** — Once a certificate is issued, its core data cannot be modified — only revoked. This prevents tampering.
-5. **SHA-256 Hashing** — Certificate hashes are collision-resistant, making it computationally infeasible to forge a matching document.
-6. **No Ether Handling** — The contract does not handle or store ETH, reducing the attack surface for financial exploits.
-7. **Event Logging** — All certificate issuances and revocations emit blockchain events, providing a full audit trail.
-8. **Re-entrancy Safety** — The contract does not make external calls, eliminating re-entrancy attack vectors.
-
----
-
-## 📄 License
-
-This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for details.
-
----
-
-## 👤 Author
-
-Developed as a final-year engineering project demonstrating the application of blockchain technology in academic credential management.
-
----
-
-*"Trust the math, not the middleman."*
+- **Repository Maintainer**: `janhvibankar` (<https://github.com/janhvibankar/blockchain-certificate-verification>)
+- **Contract SPDX License**: MIT (`// SPDX-License-Identifier: MIT` in [contracts/CertificateVerification.sol](contracts/CertificateVerification.sol))

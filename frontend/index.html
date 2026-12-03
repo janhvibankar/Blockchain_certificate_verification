@@ -24,6 +24,7 @@
   <div id="networkAlert" class="network-alert">
     ⚠️ Wrong network detected. Please switch MetaMask to <strong>Hardhat Local Network (Chain ID: 31337)</strong>
   </div>
+  <div id="globalErrorAlert" class="network-alert" role="alert" aria-live="assertive"></div>
 
   <!-- ===================================================== -->
   <!-- NAVIGATION BAR -->
@@ -453,8 +454,8 @@
           </div>
 
           <div style="margin-top:12px;">
-            <div class="hash-label">Uploaded File Hash:</div>
             <div class="hash-display" id="verifyHashDisplay">
+              <div class="hash-label">Uploaded File Hash:</div>
               <span id="verifyFileHashValue"></span>
             </div>
           </div>

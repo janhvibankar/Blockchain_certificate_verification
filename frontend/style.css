@@ -628,7 +628,6 @@ input, select, textarea { font-family: var(--font-main); }
    Alerts / Notification Banners
    ============================================================ */
 .alert {
-  display: flex;
   align-items: flex-start;
   gap: 12px;
   padding: 16px 20px;
@@ -791,7 +790,6 @@ input, select, textarea { font-family: var(--font-main); }
   padding: 16px 20px;
   border-radius: var(--radius-md);
   font-size: 0.88rem;
-  display: flex;
   flex-direction: column;
   gap: 8px;
   display: none;
@@ -990,7 +988,6 @@ tr:hover td { background: rgba(255,255,255,0.02); }
   border: 1px solid rgba(245,158,11,0.3);
   border-radius: var(--radius-md);
   padding: 20px 24px;
-  display: flex;
   align-items: center;
   gap: 16px;
   margin-bottom: 24px;
